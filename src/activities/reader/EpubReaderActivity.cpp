@@ -328,6 +328,14 @@ bool EpubReaderActivity::loadBook() {
       cachedVisibleTextOffset = static_cast<uint32_t>(data[6]) | (static_cast<uint32_t>(data[7]) << 8) |
                                 (static_cast<uint32_t>(data[8]) << 16) | (static_cast<uint32_t>(data[9]) << 24);
     }
+    if (currentSpineIndex >= epub->getSpineItemsCount()) {
+      // Reopen a finished book on the last page (matching XtcReaderActivity) so the
+      // chapter section exists for overlays/menus and turning Next returns to End of Book.
+      onReturnFromEndOfBook();
+      cachedSpineIndex = currentSpineIndex;
+      cachedChapterTotalPageCount = 0;
+      cachedVisibleTextOffset.reset();
+    }
   }
 
   // Only a book with no saved position starts at the text reference; a reader
@@ -355,6 +363,7 @@ ChapterPosition EpubReaderActivity::chapterPosition() const {
 }
 
 int EpubReaderActivity::bookPercentFor(const ChapterPosition& position) const {
+  if (isAtEndOfBook()) return 100;
   if (!epub || epub->getBookSize() == 0 || !position.hasTotal()) return 0;
   // The page index can run past the chapter's estimated total while it is still
   // building, so the fraction is clamped before the cast.
@@ -363,6 +372,7 @@ int EpubReaderActivity::bookPercentFor(const ChapterPosition& position) const {
 }
 
 void EpubReaderActivity::openReaderMenu() {
+  if (isAtEndOfBook()) return;
   pendingManualTurn = 0;
   {
     RenderLock lock;
@@ -1188,7 +1198,7 @@ void EpubReaderActivity::loop() {
   }
 
   const bool touchMenu = ReaderUtils::isTouchMenuGesture(renderer, mappedInput);
-  if (confirmReleased || touchMenu) {
+  if (!atEndOfBook && (confirmReleased || touchMenu)) {
     if (touchMenu) haptic_feedback::touchAction();
     // Toolbar style: the page is on screen and in the framebuffer, so paint the
     // toolbar over it (one refresh) instead of pushing a full-screen menu.
@@ -2294,6 +2304,13 @@ void EpubReaderActivity::renderBook() {
 
 void EpubReaderActivity::onEndOfBookRendered() {
   automaticPageTurnActive = false;
+  if (epub && currentSpineIndex != lastSavedSpineIndex) {
+    if (saveProgress(currentSpineIndex, 0, 0)) {
+      lastSavedSpineIndex = currentSpineIndex;
+      lastSavedPage = 0;
+      lastSavedPageCount = 0;
+    }
+  }
   if (pendingSyncSaveError) {
     pendingSyncSaveError = false;
     GUI.drawPopup(renderer, tr(STR_SAVE_PROGRESS_FAILED));
@@ -2338,7 +2355,8 @@ void EpubReaderActivity::clearDeferredReposition() {
 
 bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageCount) {
   std::optional<uint32_t> offset;
-  if (section && spineIndex == currentSpineIndex && currentPage >= 0 && currentPage < section->pageCount) {
+  if (section && spineIndex == currentSpineIndex && section->getSpineIndex() == spineIndex && currentPage >= 0 &&
+      currentPage < section->pageCount) {
     offset = (currentPage == section->currentPage && currentPageVisibleOffset.has_value())
                  ? currentPageVisibleOffset
                  : section->getVisibleTextOffsetForPage(static_cast<uint16_t>(currentPage));
@@ -2965,6 +2983,7 @@ void EpubReaderActivity::settleOverlayRefresh() {
 }
 
 void EpubReaderActivity::openOverlay(Overlay target) {
+  if (isAtEndOfBook()) return;
   {
     RenderLock lock;
     cancelPrefetchSection();
@@ -3805,7 +3824,10 @@ ScreenshotInfo EpubReaderActivity::getScreenshotInfo() const {
       info.endProgressPercent = lastPage ? 100 : std::clamp(endPct, 0, 99);
     }
   }
-  if (isAtEndOfBook()) info.endProgressPercent = 100;
+  if (isAtEndOfBook()) {
+    info.progressPercent = 100;
+    info.endProgressPercent = 100;
+  }
   return info;
 }
 
