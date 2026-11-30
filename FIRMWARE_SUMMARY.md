@@ -1,7 +1,7 @@
 # Tóm tắt Firmware CrossPoint Reader (`crossviet-reader`)
 
 ## 1. Tổng quan
-**CrossPoint Reader** (phiên bản hiện tại `2.0.0`) là firmware mã nguồn mở dành cho các máy đọc sách màn hình E-Ink sử dụng vi điều khiển ESP32. Dự án tập trung vào một mục tiêu cốt lõi: mang lại trải nghiệm đọc sách (đặc biệt là EPUB) nhẹ, nhanh, dễ đọc và bền bỉ, thay vì nhồi nhét nhiều tính năng đa dụng.
+**CrossPoint Reader** (phiên bản hiện tại `2.1.0`) là firmware mã nguồn mở dành cho các máy đọc sách màn hình E-Ink sử dụng vi điều khiển ESP32. Dự án tập trung vào một mục tiêu cốt lõi: mang lại trải nghiệm đọc sách (đặc biệt là EPUB) nhẹ, nhanh, dễ đọc và bền bỉ, thay vì nhồi nhét nhiều tính năng đa dụng.
 
 ---
 
@@ -31,7 +31,7 @@ Firmware sử dụng **FreeInk SDK** (`freeink-sdk/`) làm lớp trừu tượng
 - **Phông chữ thẻ SD**:
   - Thiết bị có PSRAM: dùng trực tiếp `.ttf`, `.otf`, `.ttc` trong `/fonts/` hoặc `/.fonts/`.
   - Mọi thiết bị: hỗ trợ định dạng tối ưu `.cpfont` (không cần flash lại firmware).
-- **Quốc tế hóa (i18n)**: 34 ngôn ngữ giao diện, hỗ trợ fallback CJK và văn bản phải-sang-trái (RTL qua `MiniBidi` & `OtShaper`).
+- **Quốc tế hóa (i18n)**: Bản dựng gọn nhẹ tích hợp sẵn **English** và **Tiếng Việt** (mã nguồn hỗ trợ 35 ngôn ngữ qua `custom_i18n_builtin_langs`), kèm fallback CJK và văn bản phải-sang-trái (RTL qua `MiniBidi` & `OtShaper`).
 
 ### Quản lý thư viện & Đồng bộ
 - **Thư viện**: Lập chỉ mục tìm kiếm theo tên sách/tác giả, sắp xếp gần đây/ABC, duyệt thư mục, quản lý cache trên thẻ SD.

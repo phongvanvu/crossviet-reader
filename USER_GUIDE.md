@@ -300,7 +300,7 @@ Các cài đặt được nhóm thành: **System** (Hệ thống), **Display** (
 - **Clear Reading Cache:** Xóa bộ nhớ đệm phân trang sách trên thẻ nhớ.
 - **Check for updates:** Kiểm tra và nâng cấp firmware qua Wi-Fi (hoặc đặt tệp `firmware.bin` vào thẻ nhớ).
 - **Plugins (Bật/Tắt Plugin):** Cài đặt bật hoặc tắt hệ sinh thái plugin từ thẻ nhớ SD.
-- **Language (Ngôn ngữ):** Chọn ngôn ngữ giao diện (hỗ trợ Tiếng Việt và hơn 30 ngôn ngữ khác).
+- **Language (Ngôn ngữ):** Chọn ngôn ngữ giao diện (**English** và **Tiếng Việt** được tích hợp sẵn để tối ưu dung lượng; ngôn ngữ khác lưu từ bản trước sẽ tự động dùng Tiếng Anh).
 - **Manage Fonts (Quản lý phông chữ):** Duyệt, tải về và quản lý các phông chữ cài trên thẻ nhớ.
 
 #### 3.6.5 Máy chủ OPDS (Nhiều thư viện)
