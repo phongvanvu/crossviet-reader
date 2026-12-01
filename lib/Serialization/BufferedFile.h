@@ -110,6 +110,13 @@ class BufferedFileReader {
   // Logical read position.
   size_t position() const { return bufStart + off; }
 
+  // Remaining unread bytes from the logical position, or 0 if at/past EOF.
+  size_t remaining() {
+    const size_t pos = position();
+    const size_t total = file.size();
+    return pos < total ? total - pos : 0;
+  }
+
   bool seek(const size_t target) {
     // Within the buffered window: just move the cursor.
     if (cap != 0 && target >= bufStart && target < bufStart + fill) {
@@ -161,6 +168,16 @@ inline void readString(BufferedFileReader& in, std::string& s) {
   if (len > 0) {
     in.read(&s[0], len);
   }
+}
+
+inline bool tryReadString(BufferedFileReader& in, std::string& s, const size_t maxLength) {
+  uint32_t len = 0;
+  if (!tryReadPod(in, len)) return false;
+  if (static_cast<size_t>(len) > maxLength || static_cast<size_t>(len) > s.max_size() || len > in.remaining()) {
+    return false;
+  }
+  s.resize(len);
+  return len == 0 || in.read(&s[0], len) == static_cast<size_t>(len);
 }
 
 }  // namespace serialization

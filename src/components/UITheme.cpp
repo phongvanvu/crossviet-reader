@@ -37,38 +37,48 @@ bool UITheme::hasCoverGridHome() { return SETTINGS.uiTheme == CrossPointSettings
 
 void UITheme::drawCoverGridHome(CoverGridHomeUi& home) { home.renderUi(); }
 
+namespace {
+bool assignOrLogOom(std::unique_ptr<BaseTheme>& target, const ThemeMetrics*& metricsTarget,
+                    std::unique_ptr<BaseTheme>&& theme, const ThemeMetrics& metrics, const char* label) {
+  if (!theme) {
+    LOG_ERR("UI", "OOM: %s theme", label);
+    return false;
+  }
+  target = std::move(theme);
+  metricsTarget = &metrics;
+  LOG_DBG("UI", "Using %s theme", label);
+  return true;
+}
+
+template <typename ThemeT>
+bool assignTheme(std::unique_ptr<BaseTheme>& target, const ThemeMetrics*& metricsTarget, const ThemeMetrics& metrics,
+                 const char* label) {
+  return assignOrLogOom(target, metricsTarget, makeUniqueNoThrow<ThemeT>(), metrics, label);
+}
+}  // namespace
+
 void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
   if (type == CrossPointSettings::COVER_GRID && !supportsCoverGrid()) type = CrossPointSettings::LYRA;
 
+  bool assigned = false;
   switch (type) {
     case CrossPointSettings::UI_THEME::CLASSIC:
-      LOG_DBG("UI", "Using Classic theme");
-      currentTheme = std::make_unique<BaseTheme>();
-      currentMetrics = &BaseMetrics::values;
+      assigned = assignTheme<BaseTheme>(currentTheme, currentMetrics, BaseMetrics::values, "Classic");
       break;
     case CrossPointSettings::UI_THEME::COVER_GRID:
-    case CrossPointSettings::UI_THEME::LYRA: {
+    case CrossPointSettings::UI_THEME::LYRA:
       // The cover home owns its screen-lifetime UI state; other screens retain Lyra styling.
-      auto theme = makeUniqueNoThrow<LyraTheme>();
-      if (!theme) {
-        LOG_ERR("UI", "OOM: Lyra theme");
-        return;
-      }
-      currentTheme = std::move(theme);
-      currentMetrics = &LyraMetrics::values;
-      LOG_DBG("UI", "Using Lyra theme");
+      assigned = assignTheme<LyraTheme>(currentTheme, currentMetrics, LyraMetrics::values, "Lyra");
       break;
-    }
     case CrossPointSettings::UI_THEME::ROUNDEDRAFF:
-      LOG_DBG("UI", "Using RoundedRaff theme");
-      currentTheme = std::make_unique<RoundedRaffTheme>();
-      currentMetrics = &RoundedRaffMetrics::values;
+      assigned = assignTheme<RoundedRaffTheme>(currentTheme, currentMetrics, RoundedRaffMetrics::values, "RoundedRaff");
       break;
     case CrossPointSettings::UI_THEME::LYRA_3_COVERS:
-      LOG_DBG("UI", "Using Lyra 3 Covers theme");
-      currentTheme = std::make_unique<Lyra3CoversTheme>();
-      currentMetrics = &Lyra3CoversMetrics::values;
+      assigned = assignTheme<Lyra3CoversTheme>(currentTheme, currentMetrics, Lyra3CoversMetrics::values, "Lyra 3 Covers");
       break;
+  }
+  if (!assigned) {
+    return;
   }
   metricsValid = false;
 }

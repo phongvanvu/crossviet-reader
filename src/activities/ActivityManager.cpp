@@ -10,12 +10,14 @@
 #include <VectorFontSupport.h>
 
 #include <algorithm>
+#include <utility>
 
 #include "Activity.h"
 #include "CrossPointSettings.h"
 #include "HapticFeedback.h"
 #include "OpdsServerStore.h"
 #include "SdCardFontSystem.h"
+#include "SilentRestart.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
 #include "browser/OpdsBookBrowserActivity.h"
@@ -37,6 +39,22 @@
 #include "util/FullScreenMessageActivity.h"
 
 static portMUX_TYPE activityManagerSpinlock = portMUX_INITIALIZER_UNLOCKED;
+
+namespace {
+bool replaceOrLogOom(ActivityManager& manager, std::unique_ptr<Activity>&& activity, const char* label) {
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: %s", label);
+    return false;
+  }
+  manager.replaceActivity(std::move(activity));
+  return true;
+}
+
+template <typename ActivityT, typename... Args>
+bool replaceWithActivity(ActivityManager& manager, const char* label, Args&&... args) {
+  return replaceOrLogOom(manager, makeUniqueNoThrow<ActivityT>(std::forward<Args>(args)...), label);
+}
+}  // namespace
 
 ActivityManager::ActivityManager(GfxRenderer& renderer, MappedInputManager& mappedInput)
     : renderer(renderer), mappedInput(mappedInput), renderingMutex(xSemaphoreCreateMutex()) {
@@ -153,9 +171,14 @@ void ActivityManager::loop() {
     }
     if (mappedInput.hasTouch() && currentActivity->name != "FrontlightPanel" &&
         (statusBarTap || mappedInput.wasLightPanelGesture())) {
-      haptic_feedback::touchAction();
-      pushActivity(std::make_unique<FrontlightPanelActivity>(renderer, mappedInput));
-      return;
+      auto panel = makeUniqueNoThrow<FrontlightPanelActivity>(renderer, mappedInput);
+      if (!panel) {
+        LOG_ERR("ACT", "OOM: FrontlightPanel");
+      } else {
+        haptic_feedback::touchAction();
+        pushActivity(std::move(panel));
+        return;
+      }
     }
 
     // Note: do not hold a lock here, the loop() method must be responsible for acquire one if needed
@@ -190,6 +213,17 @@ void ActivityManager::loop() {
         LOG_DBG("ACT", "No more activities on stack, going home");
         lock.unlock();  // goHome may acquire its own lock
         goHome();
+        if (!currentActivity && !pendingActivity) {
+          {
+            RenderLock fontLock;
+            sdFontSystem.releaseForStorage(renderer);
+          }
+          goHome();
+          if (!currentActivity && !pendingActivity) {
+            LOG_ERR("ACT", "Fatal OOM returning home; restarting");
+            silentRestart();
+          }
+        }
         continue;  // Will launch goHome immediately
 
       } else {
@@ -245,6 +279,9 @@ void ActivityManager::loop() {
 
       // onEnter may request another pending action, we will handle it in the next loop iteration
       continue;
+    } else {
+      LOG_ERR("ACT", "Pending action %d has no pending activity; clearing", static_cast<int>(pendingAction));
+      pendingAction = PendingAction::None;
     }
   }
 
@@ -269,6 +306,10 @@ void ActivityManager::exitActivity(const RenderLock& lock) {
 }
 
 void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
+  if (!newActivity) {
+    LOG_ERR("ACT", "Ignoring null replacement activity");
+    return;
+  }
   mappedInput.resetHomeButtonInput();
   // Note: no lock here, this is usually called by loop() and we may run into deadlock
   if (currentActivity) {
@@ -284,57 +325,48 @@ void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
 }
 
 void ActivityManager::goToFileTransfer() {
-  replaceActivity(std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput));
+  replaceWithActivity<CrossPointWebServerActivity>(*this, "web server", renderer, mappedInput);
 }
 
 void ActivityManager::goToJoinNetwork() {
   // Post heap-defrag reboot: enter the web-server activity straight in Join
   // Network mode (skips mode selection, does not reboot again).
-  replaceActivity(std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput, /*startInJoinNetwork=*/true));
+  replaceWithActivity<CrossPointWebServerActivity>(*this, "join network", renderer, mappedInput,
+                                                   /*startInJoinNetwork=*/true);
 }
 
 void ActivityManager::goToUsbDrive() {
 #if FREEINK_CAP_USB_MSC
-  auto activity = makeUniqueNoThrow<UsbDriveActivity>(renderer, mappedInput);
-  if (!activity) {
-    LOG_ERR("ACT", "OOM: USB Drive activity");
-    return;
-  }
-  replaceActivity(std::move(activity));
+  replaceWithActivity<UsbDriveActivity>(*this, "USB Drive activity", renderer, mappedInput);
 #else
   LOG_ERR("ACT", "USB Drive requested in a build without USB Drive capability");
 #endif
 }
 
 void ActivityManager::goToSettings(const SettingsSection openSection) {
-  replaceActivity(std::make_unique<SettingsListActivity>(renderer, mappedInput, openSection));
+  replaceWithActivity<SettingsListActivity>(*this, "settings", renderer, mappedInput, openSection);
 }
 
 void ActivityManager::goToFileBrowser(std::string path) {
-  replaceActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput, std::move(path)));
+  replaceWithActivity<FileBrowserActivity>(*this, "file browser", renderer, mappedInput, std::move(path));
 }
 
 void ActivityManager::goToLibrary() {
-  auto activity = makeUniqueNoThrow<LibraryListActivity>(renderer, mappedInput);
-  if (!activity) {
-    LOG_ERR("ACT", "OOM: library activity");
-    return;
-  }
-  replaceActivity(std::move(activity));
+  replaceWithActivity<LibraryListActivity>(*this, "library activity", renderer, mappedInput);
 }
 
 void ActivityManager::goToBrowser() {
   const auto& servers = OPDS_STORE.getServers();
   // Skip the server picker when there's only one server configured
   if (servers.size() == 1) {
-    replaceActivity(std::make_unique<OpdsBookBrowserActivity>(renderer, mappedInput, servers[0]));
+    replaceWithActivity<OpdsBookBrowserActivity>(*this, "OPDS browser", renderer, mappedInput, servers[0]);
   } else {
-    replaceActivity(std::make_unique<OpdsServerListActivity>(renderer, mappedInput, true));
+    replaceWithActivity<OpdsServerListActivity>(*this, "OPDS server list", renderer, mappedInput, true);
   }
 }
 
 void ActivityManager::goToPlugins() {
-  replaceActivity(std::make_unique<PluginCatalogActivity>(renderer, mappedInput, /*rootMode=*/true));
+  replaceWithActivity<PluginCatalogActivity>(*this, "plugin catalog", renderer, mappedInput, /*rootMode=*/true);
 }
 
 void ActivityManager::goToReader(std::string path, const bool allowFastInitialRefresh) {
@@ -360,15 +392,34 @@ void ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
 }
 
 void ActivityManager::goToSleep(bool fromTimeout) {
-  replaceActivity(std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout));
-  if (pendingAction == PendingAction::Replace) pendingAction = PendingAction::ReplaceForSleep;
-  loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
+  if (!replaceWithActivity<SleepActivity>(*this, "sleep activity", renderer, mappedInput, fromTimeout)) {
+    // Free resident screens first so onExit() runs (saving partial builds and closing files)
+    // and SleepActivity has DRAM to render the sleep screen before deep sleep.
+    {
+      RenderLock lock;
+      pendingActivity.reset();
+      pendingAction = PendingAction::None;
+      exitActivity(lock);
+      while (!stackActivities.empty()) {
+        stackActivities.back()->onExit();
+        stackActivities.pop_back();
+      }
+    }
+    if (!replaceWithActivity<SleepActivity>(*this, "sleep activity retry", renderer, mappedInput, fromTimeout)) {
+      return;
+    }
+  }
+  if (pendingAction == PendingAction::Replace) {
+    pendingAction = PendingAction::ReplaceForSleep;
+    loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
+  }
 }
 
-void ActivityManager::goToBoot() { replaceActivity(std::make_unique<BootActivity>(renderer, mappedInput)); }
+void ActivityManager::goToBoot() { replaceWithActivity<BootActivity>(*this, "boot", renderer, mappedInput); }
 
 void ActivityManager::goToFullScreenMessage(std::string message, EpdFontFamily::Style style) {
-  replaceActivity(std::make_unique<FullScreenMessageActivity>(renderer, mappedInput, std::move(message), style));
+  replaceWithActivity<FullScreenMessageActivity>(*this, "fullscreen message", renderer, mappedInput,
+                                                 std::move(message), style);
 }
 
 void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefresh) {
@@ -391,11 +442,17 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
   // EEGO A4: after a gray reader page, a fast refresh leaves the page ghosting
   // in Home's dithered areas.
   if (BoardConfig::isEegoA4() && isReaderActivity()) cleanInitialRefresh = true;
-  replaceActivity(std::make_unique<HomeActivity>(renderer, mappedInput, initialMenuItem, cleanInitialRefresh));
+  replaceWithActivity<HomeActivity>(*this, "home", renderer, mappedInput, initialMenuItem, cleanInitialRefresh);
 }
-void ActivityManager::goToCrashReport() { replaceActivity(std::make_unique<CrashActivity>(renderer, mappedInput)); }
+void ActivityManager::goToCrashReport() {
+  replaceWithActivity<CrashActivity>(*this, "crash report", renderer, mappedInput);
+}
 
 void ActivityManager::pushActivity(std::unique_ptr<Activity>&& activity) {
+  if (!activity) {
+    LOG_ERR("ACT", "Ignoring null pushed activity");
+    return;
+  }
   mappedInput.resetHomeButtonInput();
   if (pendingActivity) {
     // Should never happen in practice
