@@ -43,8 +43,15 @@ class HalGPIO {
   InputManager inputMgr;
 #endif
 
+  // Direct GPIO pin read is fast; X3 uses GPIO20 for I2C and boards without usbDetect query BatteryMonitor.
+  bool hasDirectUsbDetectPin() const;
+
+  static constexpr unsigned long USB_STATE_POLL_MS = 500;
+
   bool lastUsbConnected = false;
   bool usbStateChanged = false;
+  bool usbPollInitialized = false;
+  unsigned long lastUsbPollMs = 0;
   uint8_t previousCapacitivePageButtons = 0;
   bool capacitivePagePressed = false;
 

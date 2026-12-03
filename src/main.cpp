@@ -1230,15 +1230,19 @@ void loop() {
     powerManager.setPowerSaving(false);  // Make sure we're at full performance when skipLoopDelay is requested
     yield();                             // Give FreeRTOS a chance to run tasks, but return immediately
   } else {
-    if (millis() - lastActivityTime >= HalPowerManager::IDLE_POWER_SAVING_MS && !pageturner::holdsCpu.load()) {
-      // If we've been inactive for a while, increase the delay to save power
-      powerManager.setPowerSaving(true);  // Lower CPU frequency after extended inactivity
-      // Sleep in short slices and wake the poll as soon as a button contact closes.
-      // InputManager commits a press only when two consecutive polls agree, so a
-      // press shorter than one 50 ms sleep could land in a single sample and be lost.
+    if (millis() - lastActivityTime >= HalPowerManager::IDLE_POWER_SAVING_MS && !pageturner::holdsCpu.load() &&
+        !gpio.rawInputActive()) {
+      // Lower CPU frequency after brief inactivity and reduce idle polling cadence.
+      // Keep 50 ms / 10 ms polling when touch or active tilt detection relies on loop() samples.
+      powerManager.setPowerSaving(true);
+      const bool fastIdlePoll =
+          gpio.hasTouch() || (halTiltSensor.isAvailable() && SETTINGS.tiltPageTurn != CrossPointTiltPageTurn::TILT_OFF &&
+                              activityManager.isReaderActivity());
+      const unsigned long idleWindowMs = fastIdlePoll ? 50 : 100;
+      const unsigned long sliceDelayMs = fastIdlePoll ? 10 : 20;
       const unsigned long idleStart = millis();
-      while (millis() - idleStart < 50) {
-        delay(10);
+      while (millis() - idleStart < idleWindowMs) {
+        delay(sliceDelayMs);
         if (gpio.rawInputActive()) break;
       }
     } else {

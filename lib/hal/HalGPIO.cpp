@@ -128,9 +128,18 @@ void HalGPIO::update() {
   const uint8_t pageButtons = inputMgr.capacitivePageButtonMask();
   capacitivePagePressed = (pageButtons & ~previousCapacitivePageButtons) != 0;
   previousCapacitivePageButtons = pageButtons;
-  const bool connected = isUsbConnected();
-  usbStateChanged = (connected != lastUsbConnected);
-  lastUsbConnected = connected;
+
+  // Throttle I2C fuel-gauge/charger fallback (e.g. X3) while keeping free direct-GPIO reads every tick.
+  const unsigned long now = millis();
+  if (hasDirectUsbDetectPin() || !usbPollInitialized || (now - lastUsbPollMs) >= USB_STATE_POLL_MS) {
+    usbPollInitialized = true;
+    lastUsbPollMs = now;
+    const bool connected = isUsbConnected();
+    usbStateChanged = (connected != lastUsbConnected);
+    lastUsbConnected = connected;
+  } else {
+    usbStateChanged = false;
+  }
 }
 
 bool HalGPIO::wasUsbStateChanged() const { return usbStateChanged; }
@@ -245,8 +254,10 @@ bool HalGPIO::verifyPowerButtonWakeup() {
   return heldAtFirstSample && inputMgr.isPowerButtonPhysicallyPressed();
 }
 
+bool HalGPIO::hasDirectUsbDetectPin() const { return !deviceIsX3() && BoardConfig::ACTIVE.usbDetect >= 0; }
+
 bool HalGPIO::isUsbConnected() const {
-  if (!deviceIsX3() && BoardConfig::ACTIVE.usbDetect >= 0) {
+  if (hasDirectUsbDetectPin()) {
     return digitalRead(BoardConfig::ACTIVE.usbDetect) == (BoardConfig::ACTIVE.usbDetectActiveHigh ? HIGH : LOW);
   }
   // X3 uses GPIO20 for I2C, not USB detection. Boards without a digital

@@ -1832,13 +1832,20 @@ void EpubReaderActivity::beginLoanTimeSync() {
     return;
   }
   startActivityForResult(std::move(wifi), [this](const ActivityResult& result) {
+    auto powerOffWifi = []() {
+      if (WiFi.getMode() != WIFI_MODE_NULL) {
+        WiFi.disconnect(false);
+        WiFi.mode(WIFI_OFF);
+      }
+    };
     if (result.isCancelled || WiFi.status() != WL_CONNECTED) {
+      powerOffWifi();
       finish();
       return;
     }
     GUI.drawPopup(renderer, tr(STR_SYNCING_TIME));
     const bool synced = trustedtime::syncNow(5000);
-    WiFi.disconnect(false);
+    powerOffWifi();
     delay(30);
     if (!synced) {
       // Reopening would hit the same unverified-time refusal: offer a retry.
