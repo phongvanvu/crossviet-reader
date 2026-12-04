@@ -26,6 +26,7 @@
 #include <limits>
 
 #include "../../util/BookmarkFile.h"
+#include "util/BookCacheUtils.h"
 #include "BookFontSystem.h"
 #include "BookmarkEntry.h"
 #include "ChapterBuildGate.h"
@@ -113,11 +114,6 @@ int clampPercent(int percent) {
 }
 
 constexpr char READ_FOLDER[] = "/read";
-
-bool isInReadFolder(const std::string& path) {
-  constexpr size_t n = sizeof(READ_FOLDER) - 1;
-  return path.size() > n && path.compare(0, n, READ_FOLDER) == 0 && path[n] == '/';
-}
 
 struct ProgressRange {
   float start;

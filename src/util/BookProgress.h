@@ -1,11 +1,29 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 // Saved reading percentage, or -1 when unavailable. Never builds reading caches.
 int loadBookProgress(const std::string& path);
+
+// Fast existence check for /.crosspoint/<type>_<hash>/progress.bin without loading metadata.
+bool hasBookProgress(const std::string& path);
+
+// Bounded hash cache of books with progress.bin so large-list filters avoid per-row
+// SD exists() lookups. Falls back to hasBookProgress() when OOM or >CAPACITY.
+struct StartedProgressSet {
+  static constexpr size_t CAPACITY = 512;
+  std::unique_ptr<size_t[]> hashes;
+  size_t count = 0;
+  bool incomplete = false;
+
+  void collect();
+  bool empty() const { return count == 0 && !incomplete; }
+  bool contains(const std::string& path, size_t pathHash) const;
+};
 
 namespace bookprogress {
 

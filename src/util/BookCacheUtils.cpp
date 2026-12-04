@@ -7,9 +7,48 @@
 #include <Xtc.h>
 #include <strings.h>
 
+#include <cstdlib>
 #include <cstring>
+#include <functional>
+#include <limits>
 
 #include "ClippingStore.h"
+
+std::string getBookCachePath(const std::string& path) {
+  const char* prefix = nullptr;
+  if (FsHelpers::hasReflowableBookExtension(path)) {
+    prefix = "epub_";
+  } else if (FsHelpers::hasXtcExtension(path)) {
+    prefix = "xtc_";
+  } else {
+    return "";
+  }
+  return std::string("/.crosspoint/") + prefix + std::to_string(std::hash<std::string>{}(path));
+}
+
+bool parseBookCacheHash(const char* name, size_t& outHash) {
+  if (!name) return false;
+  const char* digits = nullptr;
+  if (strncmp(name, "epub_", 5) == 0) {
+    digits = name + 5;
+  } else if (strncmp(name, "xtc_", 4) == 0) {
+    digits = name + 4;
+  } else {
+    return false;
+  }
+  if (digits[0] < '0' || digits[0] > '9') return false;
+  char* end = nullptr;
+  const unsigned long long val = strtoull(digits, &end, 10);
+  if (end == digits || *end != '\0' || val > std::numeric_limits<size_t>::max()) return false;
+  outHash = static_cast<size_t>(val);
+  return true;
+}
+
+bool isInReadFolder(const std::string& path) {
+  constexpr char PREFIX[] = "/read/";
+  constexpr size_t N = sizeof(PREFIX) - 1;
+  return path.size() > N && strncasecmp(path.c_str(), PREFIX, N) == 0;
+}
 
 bool isBookCacheDirectoryName(const char* name) {
   if (!name) {

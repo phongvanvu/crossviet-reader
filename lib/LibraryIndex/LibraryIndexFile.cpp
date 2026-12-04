@@ -231,6 +231,62 @@ bool LibraryIndexFile::readSourceAuthor(const ClixRecord& record, std::string& o
   return readBlobField(record, 2, out);
 }
 
+bool LibraryIndexFile::loadFolderOffsets(FolderOffsets& out) {
+  out.offsets.reset();
+  out.count = 0;
+  if (!opened || head.folderCount == 0) return false;
+  auto offsets = makeUniqueNoThrow<uint32_t[]>(head.folderCount);
+  if (!offsets) {
+    LOG_ERR("LIBIDX", "OOM: %u-byte folder offset table", static_cast<unsigned>(head.folderCount * sizeof(uint32_t)));
+    return false;
+  }
+  uint32_t offset = head.folderStart;
+  const uint32_t folderEnd = head.folderStart + head.folderLen;
+  for (uint16_t i = 0; i < head.folderCount; i++) {
+    if (offset >= folderEnd) return false;
+    uint8_t pathLen = 0;
+    if (!readAt(offset, &pathLen, sizeof(pathLen)) || pathLen == 0) return false;
+    if (pathLen > folderEnd - offset - 1u) return false;
+    offsets[i] = offset;
+    offset += 1u + pathLen;
+  }
+  out.offsets = std::move(offsets);
+  out.count = head.folderCount;
+  return true;
+}
+
+bool LibraryIndexFile::readFolderAt(const uint16_t folderId, const FolderOffsets& table, std::string& out) {
+  out.clear();
+  if (!opened || !table.offsets || folderId >= table.count) return false;
+  const uint32_t offset = table.offsets[folderId];
+  const uint32_t folderEnd = head.folderStart + head.folderLen;
+  if (offset < head.folderStart || offset >= folderEnd) return false;
+  uint8_t pathLen = 0;
+  if (!readAt(offset, &pathLen, sizeof(pathLen)) || pathLen == 0) return false;
+  if (pathLen > folderEnd - offset - 1u) return false;
+  out.resize(pathLen);
+  return readAt(offset + 1, out.data(), pathLen);
+}
+
+bool LibraryIndexFile::readPath(const ClixRecord& record, std::string& out, const FolderOffsets* const folderCache,
+                                uint16_t& cachedFolderId, std::string& cachedDir) {
+  if (folderCache && folderCache->offsets && record.folderId < folderCache->count) {
+    if (record.folderId != cachedFolderId) {
+      if (!readFolderAt(record.folderId, *folderCache, cachedDir)) {
+        cachedFolderId = 0xFFFF;
+        cachedDir.clear();
+        return false;
+      }
+      cachedFolderId = record.folderId;
+    }
+    std::string name;
+    if (!readName(record, name)) return false;
+    out = joinLibraryPath(cachedDir, name);
+    return true;
+  }
+  return readPath(record, out);
+}
+
 bool LibraryIndexFile::readPath(const ClixRecord& record, std::string& out) {
   out.clear();
   if (!opened || record.folderId >= head.folderCount) return false;

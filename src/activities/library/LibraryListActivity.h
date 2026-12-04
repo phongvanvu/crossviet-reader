@@ -31,7 +31,7 @@
 // indexed book so an allocation failure remains recoverable on the C3.
 class LibraryListActivity final : public UiTabListActivity {
  public:
-  LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
+  explicit LibraryListActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool startUnread = false);
 
   void onEnter() override;
   void onExit() override;
@@ -104,6 +104,8 @@ class LibraryListActivity final : public UiTabListActivity {
   static void backActionTrampoline(const freeink::ui::ActionEvent& event, void* user);
 
   // Data
+  bool isUnreadTab() const;
+  bool isFiltered() const { return !query.empty() || isUnreadTab(); }
   void applyFilter();
   int bookRowCount() const;
   int rowFor(int entry) const;
@@ -145,10 +147,11 @@ class LibraryListActivity final : public UiTabListActivity {
   void refreshOverlap();
 
   library::LibraryIndexFile index;
+  const bool startInUnread;
   int activeTabIndex = 0;
   library::SortOrder sortOrder = library::SortOrder::RecentDesc;
-  // One bit per tab; Recent starts descending (newest first).
-  uint8_t descendingTabs = 1u << 0;
+  // One bit per tab; Recent and Unread start descending (newest first).
+  uint8_t descendingTabs = (1u << 0) | (1u << 1);
   // Set when the walk finished but the sort did not, so the screen can say the
   // order is discovery order rather than silently showing a wrong one.
   bool degraded = false;

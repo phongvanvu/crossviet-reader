@@ -10,6 +10,7 @@
 #include <HalStorage.h>
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 #include "LibraryFormat.h"
@@ -88,6 +89,16 @@ class LibraryIndexFile {
 
   // Absolute path of the book, rebuilt from its folder record.
   bool readPath(const ClixRecord& record, std::string& out);
+
+  // Fallible folder-offset table to avoid O(folderId) walks during full scans.
+  struct FolderOffsets {
+    std::unique_ptr<uint32_t[]> offsets;
+    uint16_t count = 0;
+  };
+  bool loadFolderOffsets(FolderOffsets& out);
+  bool readFolderAt(uint16_t folderId, const FolderOffsets& table, std::string& out);
+  bool readPath(const ClixRecord& record, std::string& out, const FolderOffsets* folderCache, uint16_t& cachedFolderId,
+                std::string& cachedDir);
 
  private:
   bool openImpl(const char* path, bool acceptStaleFold);

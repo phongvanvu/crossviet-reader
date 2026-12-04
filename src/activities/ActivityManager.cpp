@@ -351,8 +351,8 @@ void ActivityManager::goToFileBrowser(std::string path) {
   replaceWithActivity<FileBrowserActivity>(*this, "file browser", renderer, mappedInput, std::move(path));
 }
 
-void ActivityManager::goToLibrary() {
-  replaceWithActivity<LibraryListActivity>(*this, "library activity", renderer, mappedInput);
+void ActivityManager::goToLibrary(const bool openUnread) {
+  replaceWithActivity<LibraryListActivity>(*this, "library activity", renderer, mappedInput, openUnread);
 }
 
 void ActivityManager::goToBrowser() {

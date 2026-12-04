@@ -112,9 +112,7 @@ Khi bật nguồn thiết bị lần đầu, bạn sẽ được đưa đến m�
 
 ### 3.1 Màn hình chính (Home)
 
-Màn hình chính là điểm truy cập trung tâm của firmware. Từ đây bạn có thể mở **[Chế độ đọc sách](#4-chế-độ-đọc-sách)** với cuốn sách vừa đọc gần nhất, vào **[Duyệt tập tin](#33-màn-hình-duyệt-tập-tin-browse-files)**, **[Thư viện](#34-màn-hình-thư-viện-library)**, **[Truyền tập tin](#35-màn-hình-truyền-tập-tin-file-transfer)** hoặc **[Cài đặt](#36-cài-đặt-settings)**.
-
-Khi có tiến trình đọc sách đã lưu, giao diện Lyra sẽ hiển thị phần trăm và thanh tiến độ ngay bên dưới tiêu đề sách và tên tác giả.
+Màn hình chính dùng giao diện tối giản dạng văn bản (trên các thiết bị có RAM ngoài và chọn **Cover Grid**, giao diện lưới ảnh bìa vẫn được giữ nguyên). Từ đây bạn có thể chọn dòng **Đọc tiếp: `<Tên sách>` (`<tiến trình>`%)** (tiếng Anh: **Continue Reading**) nếu có sách đang đọc dở để quay lại **[Chế độ đọc sách](#4-chế-độ-đọc-sách)**, hoặc mở nhanh các mục **Sách chưa đọc (Unread Books)**, **[Thư viện](#34-màn-hình-thư-viện-library)**, **[Duyệt tập tin](#33-màn-hình-duyệt-tập-tin-browse-files)**, **[Truyền tập tin](#35-màn-hình-truyền-tập-tin-file-transfer)** hoặc **[Cài đặt](#36-cài-đặt-settings)**.
 
 Để hiển thị tên chủ sở hữu tùy chỉnh trên thanh trên cùng của màn hình Home, hãy đặt một tệp văn bản thuần có tên `owner.txt` tại thư mục gốc của thẻ nhớ SD (hoặc tại `/.crosspoint/owner.txt`) chứa tên bạn muốn hiển thị (tối đa 31 ký tự, mã hóa UTF-8).
 
@@ -133,9 +131,10 @@ Màn hình Browse Files hoạt động như một trình quản lý tệp và th
 
 ### 3.4 Màn hình Thư viện (Library)
 
-Thư viện lập chỉ mục lên tới 4.096 cuốn sách được hỗ trợ trên thẻ nhớ SD, hiển thị tiêu đề và tác giả mà bạn không cần phải nhớ vị trí thư mục của chúng. Ba tab cung cấp các chế độ xem khác nhau. Mũi tên cạnh tab đang kích hoạt hiển thị chiều sắp xếp:
+Thư viện lập chỉ mục lên tới 4.096 cuốn sách được hỗ trợ trên thẻ nhớ SD, hiển thị tiêu đề và tác giả mà bạn không cần phải nhớ vị trí thư mục của chúng. Bốn tab cung cấp các chế độ xem khác nhau. Mũi tên cạnh tab đang kích hoạt hiển thị chiều sắp xếp:
 
 - **Recent (Gần đây):** Hiển thị các sách bạn vừa mở gần nhất (tối đa 10 cuốn) ở trên cùng, tiếp theo là phần còn lại của thư viện sắp xếp theo thời điểm tệp được đưa vào thẻ nhớ. Hướng xuống hiển thị mới nhất trước; hướng lên hiển thị cũ nhất trước mà không ghim sách đã mở lên đầu. Khi bật **Hide New Files in Recent**, tab chỉ liệt kê các sách bạn đã từng mở. Cài đặt này chỉ áp dụng khi không có tìm kiếm nào đang hoạt động.
+- **Unread (Chưa đọc):** Chỉ liệt kê các sách chưa từng được mở (chưa có tiến trình đọc đã lưu, không nằm trong danh sách sách mở gần đây và không nằm trong thư mục `/read/`), giúp bạn chọn nhanh sách mới ngay từ màn hình Home hoặc trong Thư viện.
 - **Title (Tiêu đề):** Nhóm sách theo chữ cái đầu của tiêu đề. Hướng lên xếp từ A-Z và hướng xuống xếp từ Z-A. Các tiêu đề bắt đầu bằng số hoặc dấu câu nằm dưới nhóm `#`.
 - **Author (Tác giả):** Nhóm sách theo tên tác giả, sắp xếp A-Z hoặc Z-A.
 
@@ -243,10 +242,11 @@ Các cài đặt được nhóm thành: **System** (Hệ thống), **Display** (
   - "Always" - Luôn ẩn % pin (chỉ hiện biểu tượng pin)
 - **Refresh Frequency (Tần suất làm mới màn hình):** Số trang lật trước khi màn hình thực hiện quét đầy đủ (full refresh) để xóa vệt mực (ghosting): mỗi 1, 5, 10, 15, hoặc 30 trang.
 - **UI Theme (Chủ đề giao diện):**
-  - "Classic" - Giao diện Crosspoint cổ điển
-  - "Lyra" - Giao diện hiện đại với các góc bo tròn và biểu tượng menu
-  - "Lyra Extended" - Tương tự Lyra nhưng hiển thị 3 cuốn sách trên màn hình Home
-  - "RoundedRaff" - Giao diện bo tròn với phong cách đồ họa riêng
+  - "Classic" - Giao diện Crosspoint tối giản cổ điển
+  - "Lyra" - Giao diện hiện đại tối giản với các góc bo tròn
+  - "Lyra Extended" - Tương tự Lyra trên màn hình chính tối giản
+  - "Cover Grid" - Hiển thị lưới ảnh bìa sách trên màn hình Home (chỉ khả dụng trên các thiết bị có RAM ngoài/PSRAM)
+  - "RoundedRaff" - Giao diện bo tròn tối giản với phong cách đồ họa riêng
 - **UI Font (Phông chữ giao diện):** Chọn phông chữ cho menu, tiêu đề thư viện và giao diện hệ thống.
 - **Sunlight Fading Fix:** Bản vá phần mềm chống mờ mực khi sử dụng ngoài trời nắng gắt (dành riêng cho các mẫu X4 màu trắng).
 
