@@ -39,6 +39,9 @@ enum class SettingAction {
   ControlsSide,
   ControlsTouch,
   About,
+#if FREEINK_DEVICE_X3
+  Game2048,
+#endif
 };
 
 struct SettingInfo {

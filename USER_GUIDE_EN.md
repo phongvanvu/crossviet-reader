@@ -2,6 +2,9 @@
 
 Welcome to the **CrossPoint** firmware. This guide outlines the hardware controls, navigation, and reading features of the device.
 
+Crossviet on X3 also includes [2048](docs/crossviet-2048.md), opened from
+**Settings > System > 2048**. Games are temporary and are not saved when you leave.
+
 - [CrossPoint User Guide](#crosspoint-user-guide)
   - [1. Hardware Overview](#1-hardware-overview)
     - [Button Layout](#button-layout)

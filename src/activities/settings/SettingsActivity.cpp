@@ -36,6 +36,9 @@
 #include "TextSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#if FREEINK_DEVICE_X3
+#include "activities/games/Game2048Activity.h"
+#endif
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
@@ -109,6 +112,12 @@ bool belongsToControlsGroup(const SettingInfo& setting, ControlsGroup group) {
 
 // Device-only action rows added per section, beyond the shared list.
 constexpr size_t EXTRA_ROWS_PER_SECTION = 6;
+#if FREEINK_DEVICE_X3
+bool hasGame2048() {
+  return BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3 ||
+         BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3Uc8279;
+}
+#endif
 }  // namespace
 
 void SettingsActivity::rebuildSettings() {
@@ -129,7 +138,11 @@ void SettingsActivity::rebuildSettings() {
   };
   const size_t count = std::count_if(all.begin(), all.end(), include);
   settings.clear();
-  settings.reserve(count + EXTRA_ROWS_PER_SECTION);
+  size_t extraRows = EXTRA_ROWS_PER_SECTION;
+#if FREEINK_DEVICE_X3
+  if (section == SettingsSection::General && hasGame2048()) ++extraRows;
+#endif
+  settings.reserve(count + extraRows);
 
   const auto addAction = [this](SettingsSection target, StrId name, SettingAction action) {
     if (target == section) settings.push_back(SettingInfo::Action(name, action));
@@ -211,6 +224,11 @@ void SettingsActivity::rebuildSettings() {
     addAction(SettingsSection::General, StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate);
   }
   addAction(SettingsSection::General, StrId::STR_ABOUT, SettingAction::About);
+#if FREEINK_DEVICE_X3
+  if (hasGame2048()) {
+    addAction(SettingsSection::General, StrId::STR_GAME_2048, SettingAction::Game2048);
+  }
+#endif
   rebuildRowItems();
 }
 
@@ -564,6 +582,15 @@ void SettingsActivity::toggleSelectedSetting() {
           LOG_ERR("SETTINGS", "OOM: AboutActivity");
         }
         break;
+#if FREEINK_DEVICE_X3
+      case SettingAction::Game2048:
+        if (auto activity = makeUniqueNoThrow<Game2048Activity>(renderer, mappedInput)) {
+          startActivityForResult(std::move(activity), nullptr);
+        } else {
+          LOG_ERR("SETTINGS", "OOM: Game2048Activity (%u bytes)", static_cast<unsigned>(sizeof(Game2048Activity)));
+        }
+        break;
+#endif
       case SettingAction::None:
         // Do nothing
         break;

@@ -81,6 +81,7 @@ add_subdirectory(book_progress)
 add_subdirectory(book_metadata_cache)
 add_subdirectory(home_button)
 add_subdirectory(button_press_navigation)
+add_subdirectory(game_2048)
 
 add_subdirectory(inflate_stream)
 add_subdirectory(inflate_reader)
