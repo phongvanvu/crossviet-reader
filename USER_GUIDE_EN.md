@@ -111,9 +111,7 @@ Upon turning the device on for the first time, you will be placed on the **[Home
 
 The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, **[File Transfer](#35-file-transfer-screen)**, or **[Settings](#36-settings)**.
 
-When saved reading progress is available, Lyra shows the percentage and a progress bar below the book title and author.
-
-To display a custom owner or user name in the top bar on the Home screen, place a plain text file named `owner.txt` in the root of the SD card (or in `/.crosspoint/owner.txt`) containing the name (up to 31 characters, UTF-8).
+When saved progress is available, the minimalist Home screen shows a progress bar above the menu and a percentage beside the most recent book title.
 
 ### 3.2 Reading Mode
 

@@ -114,7 +114,7 @@ Khi bật nguồn thiết bị lần đầu, bạn sẽ được đưa đến m�
 
 Màn hình chính dùng giao diện tối giản dạng văn bản (trên các thiết bị có RAM ngoài và chọn **Cover Grid**, giao diện lưới ảnh bìa vẫn được giữ nguyên). Từ đây bạn có thể chọn dòng **Đọc tiếp: `<Tên sách>` (`<tiến trình>`%)** (tiếng Anh: **Continue Reading**) nếu có sách đang đọc dở để quay lại **[Chế độ đọc sách](#4-chế-độ-đọc-sách)**, hoặc mở nhanh các mục **Sách chưa đọc (Unread Books)**, **[Thư viện](#34-màn-hình-thư-viện-library)**, **[Duyệt tập tin](#33-màn-hình-duyệt-tập-tin-browse-files)**, **[Truyền tập tin](#35-màn-hình-truyền-tập-tin-file-transfer)** hoặc **[Cài đặt](#36-cài-đặt-settings)**.
 
-Để hiển thị tên chủ sở hữu tùy chỉnh trên thanh trên cùng của màn hình Home, hãy đặt một tệp văn bản thuần có tên `owner.txt` tại thư mục gốc của thẻ nhớ SD (hoặc tại `/.crosspoint/owner.txt`) chứa tên bạn muốn hiển thị (tối đa 31 ký tự, mã hóa UTF-8).
+Khi có dữ liệu tiến độ, màn hình chính tối giản hiển thị thanh tiến độ phía trên menu và số phần trăm bên cạnh tên sách đang đọc.
 
 ### 3.2 Chế độ đọc sách
 
