@@ -34,11 +34,9 @@ int epubPercent(const int spine, const int spineCount, const int page, const int
                 CalculateBookFraction&& calculateBookFraction) {
   if (spineCount <= 0 || spine < 0 || spine > spineCount) return -1;
   if (spine == spineCount) return 100;
-  // Treat the final page of the final spine as 100%, matching the in-reader status bar
-  // and XTC home progress even when the user exits before turning onto End of book.
-  if (spine == spineCount - 1 && total > 0 && page != UINT16_MAX && page + 1 >= total) return 100;
-  const float fraction = total > 0 && page != UINT16_MAX ? std::clamp(float(page) / total, 0.0f, 1.0f) : 0.0f;
-  return std::clamp(static_cast<int>(calculateBookFraction(spine, fraction) * 100.0f + 0.5f), 0, 100);
+  // Only the saved end marker counts as finished.
+  const float fraction = total > 0 && page != UINT16_MAX ? std::clamp(float(page + 1) / total, 0.0f, 1.0f) : 0.0f;
+  return std::clamp(static_cast<int>(calculateBookFraction(spine, fraction) * 100.0f + 0.5f), 0, 99);
 }
 
 }  // namespace bookprogress

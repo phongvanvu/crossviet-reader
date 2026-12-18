@@ -172,13 +172,14 @@ void HomeActivity::loadGridCover(RecentBook& book, int height, bool& showingLoad
   book.coverBmpPath.clear();
 }
 
-void HomeActivity::loadRecentCovers(const int /*coverHeight*/) {
+bool HomeActivity::loadRecentCovers(const int /*coverHeight*/) {
   if (!coverGridUi) {
     recentsLoaded = true;
     recentsLoading = false;
-    return;
+    return false;
   }
   recentsLoading = true;
+  bool gridChanged = false;
   bool showingLoading = false;
   Rect popupRect;
 
@@ -187,13 +188,16 @@ void HomeActivity::loadRecentCovers(const int /*coverHeight*/) {
     // The cover grid shares one slot size; generating at any other height
     // would rescale the dithered thumb at draw time and alias badly.
     const int thumbHeight = coverGridUi->thumbHeightFor();
+    const bool hadPath = !book.coverBmpPath.empty();
     loadGridCover(book, thumbHeight, showingLoading, popupRect);
+    gridChanged = gridChanged || showingLoading || hadPath != !book.coverBmpPath.empty();
     ++progress;
     if (showingLoading) GUI.fillPopupProgress(renderer, popupRect, progress * 100 / recentBooks.size());
   }
 
   recentsLoaded = true;
   recentsLoading = false;
+  return gridChanged;
 }
 
 void HomeActivity::onEnter() {
@@ -384,12 +388,7 @@ void HomeActivity::loop() {
                                               content.x + content.width, menuRowHeight);
   if (menuTouch != MappedInputManager::RowTouch::None) {
     const int touchedIndex = pageStartIndex + menuRow;
-    if (menuTouch == MappedInputManager::RowTouch::Down) {
-      if (selectorIndex != touchedIndex) {
-        selectorIndex = touchedIndex;
-        requestUpdate();
-      }
-    } else {
+    if (menuTouch != MappedInputManager::RowTouch::Down) {
       selectorIndex = touchedIndex;
       haptic_feedback::touchAction();
       activateSelection();
@@ -427,12 +426,13 @@ void HomeActivity::render(RenderLock&&) {
     // any missing thumbs must be generated. Resolve the covers before the
     // panel is touched and redraw into the framebuffer, so Home paints once
     // instead of three e-ink refreshes (placeholder, placeholder, covers).
-    if (coverGridUi->takeThumbHeightChanged()) {
+    const bool heightChanged = coverGridUi->takeThumbHeightChanged();
+    if (heightChanged) {
       coverGridUi->refreshCoverPaths();
       recentsLoaded = false;
     }
-    if (!recentsLoaded && !recentsLoading) {
-      loadRecentCovers(CoverGridHomeUi::THUMB_HEIGHT);
+    // Redraw only when the covers changed: the draw above already used them.
+    if (!recentsLoaded && !recentsLoading && (loadRecentCovers(CoverGridHomeUi::THUMB_HEIGHT) || heightChanged)) {
       coverGridUi->refreshCoverPaths();
       drawGrid();
       if (coverGridUi->takeThumbHeightChanged()) {

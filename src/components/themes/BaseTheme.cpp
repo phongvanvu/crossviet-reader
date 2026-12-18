@@ -177,7 +177,7 @@ void BaseTheme::drawProgressBar(const GfxRenderer& renderer, Rect rect, const si
 
   // Draw percentage text centered below bar
   const std::string percentText = std::to_string(percent) + "%";
-  renderer.drawCenteredText(UI_10_FONT_ID, rect.y + rect.height + 15, percentText.c_str());
+  renderer.drawCenteredText(UI_10_FONT_ID, rect.y + rect.height + PROGRESS_LABEL_GAP, percentText.c_str());
 }
 
 // Centre hint labels by text height, wrapping to at most two lines.
@@ -209,9 +209,11 @@ void BaseTheme::drawHintLabel(const GfxRenderer& renderer, const int fontId, con
   }
 }
 
+bool BaseTheme::buttonHintsHidden() { return gpio.hasTouch() || !BoardConfig::hasHorizontalKeys(); }
+
 void BaseTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const char* btn2, const char* btn3,
                                 const char* btn4) const {
-  if (gpio.hasTouch()) {
+  if (buttonHintsHidden()) {
     return;
   }
 
@@ -547,14 +549,11 @@ void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
 
     if (selected) {
       renderer.fillRect(tileX, tileY, tileWidth, BaseMetrics::values.menuRowHeight);
-    } else {
-      renderer.drawRect(tileX, tileY, tileWidth, BaseMetrics::values.menuRowHeight);
     }
 
     const std::string labelStr = buttonLabel(i);
     const std::string truncated = renderer.truncatedText(UI_10_FONT_ID, labelStr.c_str(), maxTextWidth);
-    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, truncated.c_str());
-    const int textX = tileX + std::max(0, (tileWidth - textWidth) / 2);
+    const int textX = tileX + 8;
     const int textY = tileY + (BaseMetrics::values.menuRowHeight - lineHeight) / 2;
     renderer.drawText(UI_10_FONT_ID, textX, textY, truncated.c_str(), !selected);
   }
@@ -613,7 +612,7 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
     renderer.fillRect(barX, barY, fillWidth, barHeight, metrics.popupProgressFillInverted);
   }
 
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  renderer.displayWindow(barX, barY, barWidth, barHeight);
 }
 
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
@@ -630,8 +629,8 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
   const auto screenHeight = renderer.getScreenHeight();
   const int statusBarHeight =
       fillMargin ? UITheme::getReaderStatusBarHeight() : UITheme::getInstance().getStatusBarHeight();
-  auto textY =
-      screenHeight - statusBarHeight - orientedMarginBottom - paddingBottom - 4 + BoardConfig::ACTIVE.statusBarOffsetY;
+  auto textY = screenHeight - statusBarHeight - orientedMarginBottom - paddingBottom - 4 +
+               UITheme::getStatusBarOffsetY(renderer);
 
   // The side clusters sit in the bottom corners: clear the panel's rounded corners too.
   const int corner = BoardConfig::ACTIVE.bottomCornerRadius != 0 ? BoardConfig::ACTIVE.bottomCornerRadius

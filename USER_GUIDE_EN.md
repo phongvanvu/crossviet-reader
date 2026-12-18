@@ -111,7 +111,7 @@ Upon turning the device on for the first time, you will be placed on the **[Home
 
 The Home screen is the main entry point to the firmware. From here you can navigate to **[Reading Mode](#4-reading-mode)** with the most recently read book, **[Browse Files](#33-browse-files-screen)**, the **[Library](#34-library-screen)**, **[File Transfer](#35-file-transfer-screen)**, or **[Settings](#36-settings)**.
 
-When saved progress is available, the minimalist Home screen shows a progress bar above the menu and a percentage beside the most recent book title.
+On the text Home screen, **Continue Reading** opens your most recent book. When saved progress is available, the row shows a percentage with a progress bar above the menu. **Unread Books** opens the **Unread** tab in the Library. Cover Grid keeps its separate layout on supported devices.
 
 ### 3.2 Reading Mode
 
@@ -128,9 +128,10 @@ The Browse Files screen acts as a file and folder browser. The full path to the 
 
 ### 3.4 Library Screen
 
-The Library indexes up to 4,096 supported books on the SD card and shows their titles and authors without requiring you to remember their folders. Its three tabs provide different views. An arrow beside the active tab shows the sort direction:
+The Library indexes up to 4,096 supported books on the SD card and shows their titles and authors without requiring you to remember their folders. Its four tabs provide different views. An arrow beside the active tab shows the sort direction:
 
 - **Recent** shows the books you opened most recently (up to ten) at the top, followed by the rest of the library ordered by when each file arrived on the card. Down shows the newest first; up shows the oldest files first, without the opened books on top. With **Hide New Files in Recent** turned on, the tab lists only the books you opened: down shows the most recently opened first, and up shows the least recently opened first. The setting applies only while no search is active; search results include books you have not opened.
+- **Unread** excludes books with saved progress, books in Recent Books, and files under `/read/`.
 - **Title** groups books by the first letter of the title. Up sorts A-Z and down sorts Z-A. Titles beginning with numbers or punctuation appear under `#`; letters from non-English scripts, including Hebrew, have their own groups.
 - **Author** groups books by author. Up sorts A-Z and down sorts Z-A.
 
@@ -258,8 +259,8 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 - **UI Theme**: Set which UI theme to use:
   
   - "Classic" - The original Crosspoint theme
-  - "Lyra" - The new theme for Crosspoint featuring rounded elements and menu icons
-  - "Lyra Extended" - Lyra, but displays 3 books instead of 1 on the **[Home Screen](#31-home-screen)**
+  - "Lyra" - Rounded selection highlight on the text Home screen
+  - "Lyra Extended" - Uses the same text Home screen as Lyra
   - "RoundedRaff" - A rounded theme with additional visual styling
 
 - **UI Font**: Choose the font used for menus, library titles, and other interface text. See [Menu Fonts](docs/sd-card-fonts.md#menu-fonts) for supported files and sizes.

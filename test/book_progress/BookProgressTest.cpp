@@ -26,24 +26,24 @@ TEST(BookProgressTest, EndOfBookSentinelSpineReturns100) {
 TEST(BookProgressTest, SingleSpineFourPageStoryReturnsExpectedPercentages) {
   const std::vector<size_t> spines = {4000};
   const auto calc = [&](int s, float f) { return mockBookFraction(spines, s, f); };
-  EXPECT_EQ(bookprogress::epubPercent(0, 1, 0, 4, calc), 0);
-  EXPECT_EQ(bookprogress::epubPercent(0, 1, 1, 4, calc), 25);
-  EXPECT_EQ(bookprogress::epubPercent(0, 1, 2, 4, calc), 50);
-  // Last page (4/4) reports 100% on home, matching in-reader status bar and XTC.
-  EXPECT_EQ(bookprogress::epubPercent(0, 1, 3, 4, calc), 100);
+  EXPECT_EQ(bookprogress::epubPercent(0, 1, 0, 4, calc), 25);
+  EXPECT_EQ(bookprogress::epubPercent(0, 1, 1, 4, calc), 50);
+  EXPECT_EQ(bookprogress::epubPercent(0, 1, 2, 4, calc), 75);
+  // A page position without the end marker stays below 100%.
+  EXPECT_EQ(bookprogress::epubPercent(0, 1, 3, 4, calc), 99);
 }
 
-TEST(BookProgressTest, MultiSpineShortStoryWithTinyFinalSpineReturns100OnLastPage) {
+TEST(BookProgressTest, MultiSpineShortStoryWithTinyFinalSpineRequiresEndMarker) {
   // Reproduces a 4-page short story where spine 0 holds ~98% and spine 1 holds 1 final page (~2%).
   const std::vector<size_t> spines = {9800, 200};
   const auto calc = [&](int s, float f) { return mockBookFraction(spines, s, f); };
-  EXPECT_EQ(bookprogress::epubPercent(1, 2, 0, 1, calc), 100);
+  EXPECT_EQ(bookprogress::epubPercent(1, 2, 0, 1, calc), 99);
 }
 
 TEST(BookProgressTest, LastPageOfNonFinalChapterDoesNotReport100) {
   const std::vector<size_t> spines = {2000, 2000};
   const auto calc = [&](int s, float f) { return mockBookFraction(spines, s, f); };
-  EXPECT_EQ(bookprogress::epubPercent(0, 2, 3, 4, calc), 38);
+  EXPECT_EQ(bookprogress::epubPercent(0, 2, 3, 4, calc), 50);
 }
 
 TEST(BookProgressTest, OutOfRangeAndLegacyZeroTotalBehaveSafely) {

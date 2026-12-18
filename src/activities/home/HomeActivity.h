@@ -86,7 +86,8 @@ class HomeActivity final : public Activity {
 
   int getMenuItemCount() const;
   void loadRecentBooks(int maxBooks);
-  void loadRecentCovers(int coverHeight);
+  // Returns whether a cover-grid book's cover changed (made, or found missing).
+  bool loadRecentCovers(int coverHeight);
   void fillCoverGridFromLibrary();
   void resolveGridCoverPaths();
   void loadGridCover(RecentBook& book, int height, bool& showingLoading, Rect& popupRect);

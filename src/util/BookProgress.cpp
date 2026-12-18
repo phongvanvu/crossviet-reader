@@ -6,6 +6,7 @@
 #include <HalStorage.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <Txt.h>
 #include <Xtc.h>
 
 #include <algorithm>
@@ -22,24 +23,22 @@ uint32_t readLe32(const uint8_t* p) {
 int loadBookProgress(const std::string& path) {
   uint8_t data[10]{};
   if (FsHelpers::hasReflowableBookExtension(path)) {
-    // Metadata objects exceed the stack budget; only the featured book is loaded, once per entry.
-    auto epub = makeUniqueNoThrow<Epub>(path, "/.crosspoint");
-    if (!epub) {
-      LOG_ERR("HOME", "OOM: progress metadata");
-      return -1;
-    }
+    const auto cache = Epub::findCachePath(path, "/.crosspoint");
     HalFile file;
-    if (!Storage.openFileForRead("HOME", epub->getCachePath() + "/progress.bin", file)) return -1;
-    const int size = file.read(data, sizeof(data));
+    if (!Storage.exists(path.c_str()) || !Storage.openFileForRead("HOME", cache + "/progress.bin", file)) return -1;
+    const auto size = file.size();
+    if ((size != 4 && size != 6 && size != 10) || file.read(data, size) != static_cast<int>(size)) return -1;
     file.close();
-    if (size != 4 && size != 6 && size != 10) return -1;
-    if (!epub->load(false, true)) return -1;
-    const int spine = data[0] | (data[1] << 8);
+    const uint16_t spine = data[0] | (data[1] << 8);
     const int page = data[2] | (data[3] << 8);
     const int total = size >= 6 ? data[4] | (data[5] << 8) : 0;
-    if (epub->getBookSize() == 0) return -1;
-    return bookprogress::epubPercent(spine, epub->getSpineItemsCount(), page, total,
-                                     [&](const int s, const float f) { return epub->calculateProgress(s, f); });
+    uint32_t before, through, bookSize, first;
+    uint16_t spineCount = 0;
+    if (!BookMetadataCache::readProgressSizes(cache, spine, before, through, bookSize, first, &spineCount)) return -1;
+    if (Txt::isTxtOrMd(path) && !Txt::validateCache(path, cache, first)) return -1;
+    return bookprogress::epubPercent(spine, spineCount, page, total, [&](int, float fraction) {
+      return (float(before) + fraction * float(through - before)) / float(bookSize);
+    });
   }
   if (FsHelpers::hasXtcExtension(path)) {
     auto xtc = makeUniqueNoThrow<Xtc>(path, "/.crosspoint");
@@ -78,8 +77,8 @@ void StartedProgressSet::collect() {
     return;
   }
 
-  char name[48];
-  char progPath[80];
+  char name[64];
+  char progPath[96];
   size_t scanned = 0;
   for (auto entry = dir.openNextFile(); entry; entry = dir.openNextFile()) {
     const bool isDir = entry.isDirectory();
@@ -104,7 +103,7 @@ void StartedProgressSet::collect() {
 
 bool StartedProgressSet::contains(const std::string& path, const size_t pathHash) const {
   if (hashes && count > 0 && std::binary_search(hashes.get(), hashes.get() + count, pathHash)) {
-    return true;
+    return hasBookProgress(path);
   }
   return incomplete && hasBookProgress(path);
 }

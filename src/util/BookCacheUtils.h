@@ -6,7 +6,7 @@
 // Cache directory inside /.crosspoint for a book file, or empty if unsupported.
 std::string getBookCachePath(const std::string& path);
 
-// Parse the hash suffix from an epub_<hash> or xtc_<hash> cache directory name.
+// Parse the path hash from a legacy or versioned book cache directory name.
 bool parseBookCacheHash(const char* name, size_t& outHash);
 
 // True if `path` resides inside /read/ (case-insensitive for FAT storage).
